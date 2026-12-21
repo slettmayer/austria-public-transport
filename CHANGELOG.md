@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1
+
+- `oebb_station_board` with `board_type: ARR` now reports arrival times. For trains that also depart from the station it showed the departure time, next to the arrival's platform and cancellation
+- Document a known limit of the `cancelled` flag: a train cancelled only between the boarding and alighting stops of a leg is not flagged
+
 ## 1.3.0
 
 - `oebb_trip_search` and `oebb_station_board` now flag cancelled trains with a new `cancelled` field, on every connection, every leg and every station board entry. A cancelled train used to look on time, because it has no realtime departure and templates fell back to the scheduled time. A connection counts as cancelled as soon as one of its legs is
