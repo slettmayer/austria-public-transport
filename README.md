@@ -125,7 +125,7 @@ data:
 response_variable: board
 ```
 
-The response includes `station_name`, `station_id`, `board_type`, `journeys_count`, and `journeys` (list with `product`, `direction`, `time_planned`, `time_real`, `platform`, `cancelled`). `platform` is the current platform: when OeBB reports a platform change, it shows the new one. `cancelled` is `true` for a cancelled train.
+The response includes `station_name`, `station_id`, `board_type`, `journeys_count`, and `journeys` (list with `product`, `direction`, `time_planned`, `time_real`, `platform`, `cancelled`). `platform` is the current platform: when OeBB reports a platform change, it shows the new one. `cancelled` is `true` for a cancelled train. On an arrival board (`ARR`), times, platform and cancellation all refer to the arrival.
 
 ---
 
@@ -173,6 +173,7 @@ The response includes `from_station`, `to_station`, `connections_count`, and `co
 
 - Platforms are the current ones: when OeBB reports a platform change, the new platform replaces the scheduled one.
 - `cancelled` is `true` when the train is cancelled. A connection is cancelled as soon as one of its legs is, because it can no longer be taken. Check it before trusting the times: a cancelled train has no `departure_real`, so falling back to `departure` would make it look on time.
+- Known limit: a train cancelled only between the boarding and alighting stops of a leg is not flagged. `oebb_service_alerts` can add context about disruptions, but it cannot confirm that a leg runs.
 
 Example template (next connection, flagged when cancelled):
 ```yaml
