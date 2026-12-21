@@ -176,8 +176,13 @@ The response includes `from_station`, `to_station`, `connections_count`, and `co
 
 Example template (next connection, flagged when cancelled):
 ```yaml
-{% set con = trips.connections[0] %}
-{{ 'Cancelled' if con.cancelled else (con.departure_real or con.departure) }} from platform {{ con.platform_departure }}
+{% set connections = trips.connections | default([]) %}
+{% if connections %}
+  {% set con = connections[0] %}
+  {% if con.cancelled %}Cancelled{% else %}{{ con.departure_real or con.departure }} from platform {{ con.platform_departure }}{% endif %}
+{% else %}
+  {{ trips.message | default('No connection found') }}
+{% endif %}
 ```
 
 ---
