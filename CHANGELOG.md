@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- `oebb_trip_search` and `oebb_station_board` now flag cancelled trains with a new `cancelled` field, on every connection, every leg and every station board entry. A cancelled train used to look on time, because it has no realtime departure and templates fell back to the scheduled time. A connection counts as cancelled as soon as one of its legs is
+- Platforms now show platform changes: `platform_departure`, `platform_arrival`, the legs' platforms and the station board's `platform` prefer the realtime platform OeBB reports and fall back to the scheduled one. Previously only the scheduled platform was shown, so a train moved to another platform still showed the old one
+- Thanks to @schachr for the detailed report and the proposed fix ([#28](https://github.com/slettmayer/austria-public-transport/issues/28))!
+
 ## 1.2.0
 
 - New `wienerlinien_traffic_info` service: fetch current Wiener Linien disruptions and elevator outages, optionally filtered by category, line or stop. Fields that Wiener Linien places differently per category (status, location) are normalized into one format
