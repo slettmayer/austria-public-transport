@@ -125,7 +125,7 @@ data:
 response_variable: board
 ```
 
-The response includes `station_name`, `station_id`, `board_type`, `journeys_count`, and `journeys` (list with `product`, `direction`, `time_planned`, `time_real`, `platform`).
+The response includes `station_name`, `station_id`, `board_type`, `journeys_count`, and `journeys` (list with `product`, `direction`, `time_planned`, `time_real`, `platform`, `cancelled`). `platform` is the current platform: when OeBB reports a platform change, it shows the new one. `cancelled` is `true` for a cancelled train.
 
 ---
 
@@ -169,7 +169,16 @@ data:
 response_variable: trips
 ```
 
-The response includes `from_station`, `to_station`, `connections_count`, and `connections` (list with `departure`, `arrival`, `duration`, `changes`, `platform_departure`, `platform_arrival`, and `legs` with per-segment details).
+The response includes `from_station`, `to_station`, `connections_count`, and `connections` (list with `departure`, `departure_real`, `arrival`, `arrival_real`, `duration`, `changes`, `platform_departure`, `platform_arrival`, `cancelled`, and `legs` with per-segment details, each with its own `platform_departure`, `platform_arrival` and `cancelled`).
+
+- Platforms are the current ones: when OeBB reports a platform change, the new platform replaces the scheduled one.
+- `cancelled` is `true` when the train is cancelled. A connection is cancelled as soon as one of its legs is, because it can no longer be taken. Check it before trusting the times: a cancelled train has no `departure_real`, so falling back to `departure` would make it look on time.
+
+Example template (next connection, flagged when cancelled):
+```yaml
+{% set con = trips.connections[0] %}
+{{ 'Cancelled' if con.cancelled else (con.departure_real or con.departure) }} from platform {{ con.platform_departure }}
+```
 
 ---
 
