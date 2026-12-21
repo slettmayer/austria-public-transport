@@ -417,22 +417,55 @@ async def test_oebb_station_board_realtime_platform_and_cancellation() -> None:
 
 
 @pytest.mark.asyncio
-async def test_oebb_station_board_arrivals_use_the_arrival_platform() -> None:
-    """An arrival board reads the arrival platform and arrival cancellation."""
+async def test_oebb_station_board_arrivals_use_the_arrival_side() -> None:
+    """An arrival board reads the arrival platform and arrival cancellation.
+
+    A through train also carries departure fields; a changed arrival platform
+    must not be hidden behind the scheduled departure platform.
+    """
     response = copy.deepcopy(SAMPLE_STATION_BOARD_RESPONSE)
     journeys = response["svcResL"][0]["res"]["jnyL"]
     journeys[0]["stbStop"] = {
-        "aTimeS": "143000",
-        "aPltfS": {"txt": "5"},
-        "aPltfR": {"txt": "8"},
+        "aTimeS": "142800",
+        "dTimeS": "143000",
+        "dPltfS": {"txt": "3"},
+        "aPltfS": {"txt": "3"},
+        "aPltfR": {"txt": "5"},
         "aCncl": True,
     }
     session = _make_session(response)
 
+    result = await async_oebb_station_board(
+        session, station_id="1190100", board_type="ARR"
+    )
+
+    assert result["journeys"][0]["platform"] == "5"
+    assert result["journeys"][0]["cancelled"] is True
+
+
+@pytest.mark.asyncio
+async def test_oebb_station_board_departure_ignores_a_cancelled_arrival() -> None:
+    """A train that now starts here has `aCncl` but still departs."""
+    response = copy.deepcopy(SAMPLE_STATION_BOARD_RESPONSE)
+    response["svcResL"][0]["res"]["jnyL"][0]["stbStop"]["aCncl"] = True
+    session = _make_session(response)
+
     result = await async_oebb_station_board(session, station_id="1190100")
 
-    assert result["journeys"][0]["platform"] == "8"
+    assert result["journeys"][0]["cancelled"] is False
+
+
+@pytest.mark.asyncio
+async def test_oebb_station_board_flags_a_cancelled_journey() -> None:
+    """A journey cancelled as a whole (`isCncl`) is flagged."""
+    response = copy.deepcopy(SAMPLE_STATION_BOARD_RESPONSE)
+    response["svcResL"][0]["res"]["jnyL"][0]["isCncl"] = True
+    session = _make_session(response)
+
+    result = await async_oebb_station_board(session, station_id="1190100")
+
     assert result["journeys"][0]["cancelled"] is True
+    assert result["journeys"][1]["cancelled"] is False
 
 
 # --- Tests for async_oebb_trip_search ---
@@ -680,6 +713,40 @@ async def test_oebb_trip_search_a_cancelled_leg_cancels_the_connection() -> None
     con2 = result["connections"][1]
     assert con2["cancelled"] is True
     assert [leg["cancelled"] for leg in con2["legs"]] == [False, True]
+
+
+@pytest.mark.asyncio
+async def test_oebb_trip_search_ignores_cancellations_outside_the_trip() -> None:
+    """A train cut short before boarding or after alighting still serves the trip."""
+    response = _trip_search_response()
+    leg = _connections(response)[0]["secL"][0]
+    leg["dep"]["aCncl"] = True  # now starts at the boarding stop
+    leg["arr"]["dCncl"] = True  # now ends at the alighting stop
+    session = _make_session(response)
+
+    result = await async_oebb_trip_search(
+        session, from_station_id="1190100", to_station_id="8100002"
+    )
+
+    con1 = result["connections"][0]
+    assert con1["legs"][0]["cancelled"] is False
+    assert con1["cancelled"] is False
+
+
+@pytest.mark.asyncio
+async def test_oebb_trip_search_flags_a_cancelled_journey() -> None:
+    """A leg whose journey is cancelled as a whole (`isCncl`) cancels the connection."""
+    response = _trip_search_response()
+    _connections(response)[1]["secL"][0]["jny"]["isCncl"] = True
+    session = _make_session(response)
+
+    result = await async_oebb_trip_search(
+        session, from_station_id="1190100", to_station_id="8100002"
+    )
+
+    con2 = result["connections"][1]
+    assert [leg["cancelled"] for leg in con2["legs"]] == [True, False]
+    assert con2["cancelled"] is True
 
 
 @pytest.mark.asyncio

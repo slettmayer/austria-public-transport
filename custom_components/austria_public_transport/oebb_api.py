@@ -221,7 +221,9 @@ async def async_oebb_station_board(
             time_planned = stb_stop.get("dTimeS") or stb_stop.get("aTimeS", "")
             time_real = stb_stop.get("dTimeR") or stb_stop.get("aTimeR")
 
-            platform = _platform(stb_stop, "d") or _platform(stb_stop, "a")
+            side = "d" if board_type == "DEP" else "a"
+            other_side = "a" if side == "d" else "d"
+            platform = _platform(stb_stop, side) or _platform(stb_stop, other_side)
 
             journeys.append(
                 {
@@ -236,7 +238,8 @@ async def async_oebb_station_board(
                         _format_oebb_time(date_str, time_real) if time_real else None
                     ),
                     "platform": platform,
-                    "cancelled": _is_cancelled(stb_stop),
+                    "cancelled": _is_cancelled(stb_stop, side)
+                    or bool(jny.get("isCncl")),
                 }
             )
 
@@ -398,7 +401,9 @@ async def async_oebb_trip_search(
                         ),
                         "platform_departure": _platform(sec_dep, "d"),
                         "platform_arrival": _platform(sec_arr, "a"),
-                        "cancelled": _is_cancelled(sec_dep) or _is_cancelled(sec_arr),
+                        "cancelled": _is_cancelled(sec_dep, "d")
+                        or _is_cancelled(sec_arr, "a")
+                        or bool(jny.get("isCncl")),
                     }
                 )
 
@@ -421,8 +426,8 @@ async def async_oebb_trip_search(
                     "platform_departure": dep_platform,
                     "platform_arrival": arr_platform,
                     "cancelled": (
-                        _is_cancelled(dep)
-                        or _is_cancelled(arr)
+                        _is_cancelled(dep, "d")
+                        or _is_cancelled(arr, "a")
                         or any(leg["cancelled"] for leg in legs)
                     ),
                     "legs": legs,
@@ -459,9 +464,15 @@ def _platform(stop: dict[str, Any], prefix: str) -> str | None:
     return None
 
 
-def _is_cancelled(stop: dict[str, Any]) -> bool:
-    """Return whether HAFAS marks the departure or arrival of a stop as cancelled."""
-    return bool(stop.get("dCncl") or stop.get("aCncl"))
+def _is_cancelled(stop: dict[str, Any], prefix: str) -> bool:
+    """Return whether HAFAS marks one side of a stop as cancelled.
+
+    `prefix` is "d" for the departure from the stop or "a" for the arrival at it.
+    A train cut short can lose only the other side, e.g. a train that now starts
+    at the stop has `aCncl` but still departs, so only the side the traveller
+    uses counts.
+    """
+    return bool(stop.get(f"{prefix}Cncl"))
 
 
 def _format_oebb_date(date_str: str) -> str:
