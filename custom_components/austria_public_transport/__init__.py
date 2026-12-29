@@ -250,7 +250,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         coordinators[stop_id] = coordinator
 
     # Only an entry where nothing at all came through is retried by HA; that is
-    # an outage or a network problem, not one bad stop ID.
+    # an outage or a network problem, not one unreachable stop.
     if stops and not any(c.last_update_success for c in coordinators.values()):
         raise ConfigEntryNotReady(
             f"None of the {len(stops)} configured stops could be reached"

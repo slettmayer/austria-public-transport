@@ -10,10 +10,10 @@ import aiohttp
 
 from .const import (
     API_ENDPOINT,
+    API_OK_CODE,
     API_TIMEOUT,
     TRAFFIC_INFO_CATEGORY_ORDER,
     TRAFFIC_INFO_ENDPOINT,
-    TRAFFIC_INFO_OK_CODE,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -39,7 +39,8 @@ async def async_fetch_departures(
     """Fetch and parse departure data for a stop from the Wiener Linien API.
 
     Returns a dict with departures_count, stop_id, stop_name, departures list,
-    and server_time. Returns a dict with just 'message' on error.
+    and server_time. Returns a dict with just 'message' on error. The caller
+    reports that message, so nothing is logged here on every poll.
     """
     try:
         url = f"{API_ENDPOINT}?stopId={stop_id}"
@@ -47,11 +48,15 @@ async def async_fetch_departures(
             response = await session.get(url)
             data = await response.json()
 
-        if not data.get("data", {}).get("monitors"):
-            _LOGGER.warning("No monitor data for stop %s", stop_id)
+        message = data.get("message") or {}
+        if message.get("messageCode", API_OK_CODE) != API_OK_CODE:
+            return {"message": message.get("value") or "No data"}
+
+        # An empty list is a valid answer: nothing departs, e.g. at night
+        monitors = (data.get("data") or {}).get("monitors")
+        if monitors is None:
             return {"message": "No data"}
 
-        monitors = data["data"]["monitors"]
         departures: list[dict[str, Any]] = []
         stop_name = "Unknown"
 
@@ -98,14 +103,11 @@ async def async_fetch_departures(
         }
 
     except TimeoutError:
-        _LOGGER.error("Timeout fetching data for stop %s", stop_id)
         return {"message": "Timeout"}
     except aiohttp.ClientError as err:
-        _LOGGER.error("Error fetching data for stop %s: %s", stop_id, err)
-        return {"message": "No data"}
+        return {"message": str(err) or "No data"}
     except Exception as err:
-        _LOGGER.warning("Unexpected error for stop %s: %s", stop_id, err)
-        return {"message": "No data"}
+        return {"message": str(err) or "No data"}
 
 
 async def async_fetch_traffic_info(
@@ -127,7 +129,7 @@ async def async_fetch_traffic_info(
             data = await response.json()
 
         message = data.get("message") or {}
-        if message.get("messageCode") != TRAFFIC_INFO_OK_CODE:
+        if message.get("messageCode") != API_OK_CODE:
             _LOGGER.warning(
                 "Wiener Linien traffic info API error %s: %s",
                 message.get("messageCode"),

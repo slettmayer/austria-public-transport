@@ -111,7 +111,7 @@ Three on-demand services for OeBB train data. All return data as service respons
 
 ## Known Risks
 - The RBL stop ID system is Wiener Linien-specific. If the numbering scheme changes, all user configurations break.
-- No data validation on API responses beyond checking for empty monitors. Malformed API responses could propagate unexpected data to sensor attributes.
+- No data validation on API responses beyond the message code and a missing monitor list. An empty list means that nothing departs; the API answers the same for an unknown stop ID. Malformed API responses could propagate unexpected data to sensor attributes.
 - The OeBB Scotty API is reverse-engineered and undocumented -- response structures or auth tokens may change without notice.
 - OeBB station name auto-resolution picks the first LocMatch result, which may be ambiguous for short queries (e.g., "Wien" matches many stations).
 

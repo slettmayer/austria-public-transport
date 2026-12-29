@@ -26,7 +26,7 @@ TRAFFIC_INFO_CATEGORIES = ["aufzugsinfo", "stoerunglang", "stoerungkurz"]
 TRAFFIC_INFO_CATEGORY_ORDER = {"stoerunglang": 0, "stoerungkurz": 1, "aufzugsinfo": 2}
 
 # message.messageCode of a successful Wiener Linien OGD response
-TRAFFIC_INFO_OK_CODE = 1
+API_OK_CODE = 1
 
 # OeBB API
 OEBB_API_ENDPOINT = "https://fahrplan.oebb.at/bin/mgate.exe"

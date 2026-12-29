@@ -150,13 +150,22 @@ async def test_fetch_departures_parses_fields() -> None:
 
 @pytest.mark.asyncio
 async def test_fetch_departures_no_monitors() -> None:
-    """Test response when no monitors are available."""
-    data = {"data": {"monitors": []}}
+    """Test that an empty board counts as zero departures, not as an error."""
+    data = {
+        "data": {"monitors": []},
+        "message": {"messageCode": 1, "serverTime": "2026-12-29T02:00:00.000+0100"},
+    }
     session = _make_session(data)
 
     result = await async_fetch_departures(session, "9999")
 
-    assert result == {"message": "No data"}
+    assert result == {
+        "departures_count": 0,
+        "stop_id": "9999",
+        "stop_name": "Unknown",
+        "departures": [],
+        "server_time": "2026-12-29T02:00:00.000+0100",
+    }
 
 
 @pytest.mark.asyncio
@@ -176,7 +185,21 @@ async def test_fetch_departures_client_error() -> None:
 
     result = await async_fetch_departures(session, "4609")
 
-    assert result == {"message": "No data"}
+    assert result == {"message": "Connection failed"}
+
+
+@pytest.mark.asyncio
+async def test_fetch_departures_api_error() -> None:
+    """Test that an API error is not taken for an empty board."""
+    data = {
+        "data": {"monitors": []},
+        "message": {"messageCode": 316, "value": "Abfragelimit erreicht!"},
+    }
+    session = _make_session(data)
+
+    result = await async_fetch_departures(session, "4609")
+
+    assert result == {"message": "Abfragelimit erreicht!"}
 
 
 @pytest.mark.asyncio

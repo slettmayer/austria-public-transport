@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A stop without departures (e.g. at night) now reports 0 departures instead of going unavailable
+- A Wiener Linien outage is logged once per stop with its cause, e.g. the rate limit, no longer on every poll
+
 ## 1.3.1
 
 - `oebb_station_board` with `board_type: ARR` now reports arrival times. For trains that also depart from the station it showed the departure time, next to the arrival's platform and cancellation
